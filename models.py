@@ -112,23 +112,23 @@ else:
 
 print(f"device use : {device}")
 
-def charger_dinov2():
-    nom_modele = "facebook/dinov2-small"
-    processeur = AutoImageProcessor.from_pretrained(nom_modele)
-    modele = AutoModel.from_pretrained(nom_modele)
+def load_dinov2():
+    name_modele = "facebook/dinov2-small"
+    processor = AutoImageProcessor.from_pretrained(name_modele)
+    model = AutoModel.from_pretrained(name_modele)
     
-    modele = modele.to(device)
-    modele.eval() 
+    model = model.to(device)
+    model.eval() 
     
-    return processeur, modele
+    return processor, model
 
-def extraire_vecteurs_dinov2(dossier, processeur, modele):
-    vecteurs = {}
-    formats_valides = ('.png', '.jpg', '.jpeg', '.webp')
+def embedding_dinov2(dossier, processeur, modele):
+    vectors = {}
+    formats_validates = ('.png', '.jpg', '.jpeg', '.webp')
 
-    for nom_fichier in tqdm.tqdm(os.listdir(dossier)):
-        if nom_fichier.lower().endswith(formats_valides):
-            chemin = os.path.join(dossier, nom_fichier)
+    for name_file in tqdm.tqdm(os.listdir(dossier)):
+        if name_file.lower().endswith(formats_validates):
+            chemin = os.path.join(dossier, name_file)
             try:
                 img = Image.open(chemin).convert('RGB')
                 
@@ -139,31 +139,31 @@ def extraire_vecteurs_dinov2(dossier, processeur, modele):
                 with torch.no_grad():
                     outputs = modele(**inputs)
                     
-                    vecteur = outputs.last_hidden_state[0, 0, :].cpu().numpy()
-                    vecteurs[chemin] = vecteur
+                    vector = outputs.last_hidden_state[0, 0, :].cpu().numpy()
+                    vectors[chemin] = vector
                     
             except Exception as e:
-                print(f"Erreur avec {nom_fichier} : {e}")
+                print(f"Erreur avec {name_file} : {e}")
                 
-    return vecteurs
+    return vectors
 
 
-def trouver_doublons_dinov2(dossier, seuil_similarite=0.92):
+def find_duplicates_dinov2(path_dir, similarity_threshold=0.92):
     """Compare embedding DINOv2."""
-    processeur, modele = charger_dinov2()
-    vecteurs = extraire_vecteurs_dinov2(dossier, processeur, modele)
-    chemins = list(vecteurs.keys())
-    doublons = []
+    processeur, model = load_dinov2()
+    vectors = embedding_dinov2(path_dir, processeur, model)
+    chemins = list(vectors.keys())
+    duplicates = []
     
     for i in range(len(chemins)):
         for j in range(i + 1, len(chemins)):
             img1 = chemins[i]
             img2 = chemins[j]
             
-            similarite = 1 - cosine(vecteurs[img1], vecteurs[img2])
+            similarity = 1 - cosine(vectors[img1], vectors[img2])
             
-            if similarite >= seuil_similarite:
-                doublons.append((img1, img2, similarite))
+            if similarity >= similarity:
+                duplicates.append((img1, img2, similarity_threshold))
                 
-    return doublons
+    return duplicates
 

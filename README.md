@@ -1,18 +1,30 @@
-# Image Similarity & Duplicate Detector
+# Image Duplicate Finder (DINOv2)
 
-A lightweight, robust Python toolkit designed to identify, compare, and clean up datasets of images by detecting duplicates and near-duplicates using perceptual hashing and feature extraction techniques.
+This script detects duplicate or highly similar images in a given directory using PyTorch and DINOv2.
 
-## Features
-- **Perceptual Hashing (pHash):** Fast and reliable detection of near-duplicate images, invariant to minor resizing or compression.
-- **Comparison Modes:** Choose between different algorithms based on your precision needs:
-    - *Basic:* Quick pHash/dHash for massive dataset cleaning.
-    - *Advanced:* Feature-based matching (ORB) for detecting crops and rotations.
-- **Configurable Thresholds:** Easily adjust sensitivity to define what constitutes a "match" for your specific use case.
+## Installation
 
-## Getting Started
-
-### Prerequisites
-You will need Python 3.x installed. Install the required dependencies:
+Install the necessary dependencies using the provided requirements file:
 
 ```bash
-pip install Pillow imagehash opencv-python
+pip install -r requirements.txt
+```
+
+## Usage
+
+Run the script from the command line by passing the path to the directory containing your images:
+
+```bash
+python main.py <path_to_directory>
+```
+
+**Example:**
+
+```bash
+python main.py data/test-duplicate
+```
+
+## Output
+
+- **Console**: Displays the detected hardware (CPU/GPU) and the total execution time.
+- **`log.log`**: A log file is generated in the root folder containing all found duplicate pairs sorted by their similarity score.
