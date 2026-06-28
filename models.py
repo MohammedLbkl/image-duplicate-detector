@@ -1,9 +1,13 @@
 from PIL import Image
 import imagehash
-import glob, os
+import os
 import cv2
 import numpy as np
-import matplotlib.pyplot as plt
+
+import torch
+from transformers import AutoImageProcessor, AutoModel
+from scipy.spatial.distance import cosine
+import tqdm
 
 
 
@@ -96,15 +100,9 @@ def phash(img1, img2) :
     return hash1 - hash2
 
 
-import os
-import torch
-from transformers import AutoImageProcessor, AutoModel
-from PIL import Image
-from scipy.spatial.distance import cosine
 
 
-# 1. DÉTECTION DU MATÉRIEL (La ligne magique)
-# On choisit "cuda" si NVIDIA, "mps" si Mac, ou "cpu" en dernier recours
+
 if torch.cuda.is_available():
     device = torch.device("cuda")
 elif torch.backends.mps.is_available():
@@ -112,14 +110,13 @@ elif torch.backends.mps.is_available():
 else:
     device = torch.device("cpu")
 
-print(f"🚀 Matériel utilisé pour l'IA : {device}")
+print(f"device use : {device}")
 
 def charger_dinov2():
     nom_modele = "facebook/dinov2-small"
     processeur = AutoImageProcessor.from_pretrained(nom_modele)
     modele = AutoModel.from_pretrained(nom_modele)
     
-    # 2. ENVOYER LE MODÈLE SUR LE GPU
     modele = modele.to(device)
     modele.eval() 
     
@@ -129,24 +126,19 @@ def extraire_vecteurs_dinov2(dossier, processeur, modele):
     vecteurs = {}
     formats_valides = ('.png', '.jpg', '.jpeg', '.webp')
 
-    for nom_fichier in os.listdir(dossier):
+    for nom_fichier in tqdm.tqdm(os.listdir(dossier)):
         if nom_fichier.lower().endswith(formats_valides):
             chemin = os.path.join(dossier, nom_fichier)
             try:
                 img = Image.open(chemin).convert('RGB')
                 
-                # Le processeur crée les tenseurs (tableaux mathématiques)
                 inputs = processeur(images=img, return_tensors="pt")
-                
-                # 3. ENVOYER LES IMAGES SUR LE GPU (Crucial !)
-                # On déplace les données vers la carte graphique avant de les analyser
+
                 inputs = {k: v.to(device) for k, v in inputs.items()}
                 
                 with torch.no_grad():
                     outputs = modele(**inputs)
                     
-                    # 4. RAMENER LES RÉSULTATS SUR LE CPU (cpu().numpy())
-                    # SciPy a besoin que le vecteur final soit sur le CPU pour le calcul
                     vecteur = outputs.last_hidden_state[0, 0, :].cpu().numpy()
                     vecteurs[chemin] = vecteur
                     
@@ -157,13 +149,11 @@ def extraire_vecteurs_dinov2(dossier, processeur, modele):
 
 
 def trouver_doublons_dinov2(dossier, seuil_similarite=0.92):
-    """Compare les vecteurs DINOv2."""
+    """Compare embedding DINOv2."""
     processeur, modele = charger_dinov2()
     vecteurs = extraire_vecteurs_dinov2(dossier, processeur, modele)
     chemins = list(vecteurs.keys())
     doublons = []
-
-    print("Calcul des similarités mathématiques...")
     
     for i in range(len(chemins)):
         for j in range(i + 1, len(chemins)):
