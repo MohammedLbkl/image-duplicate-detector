@@ -1,5 +1,3 @@
-
-
 # Exemple : make push m="Your commit name"
 push:
 	git add .
